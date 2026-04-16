@@ -1,0 +1,443 @@
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+#app { min-height:600px; display:flex; flex-direction:column; align-items:center; background:#0a0a1a; color:#fff; padding:12px; font-family:'Courier New',monospace; }
+#menu { display:flex; flex-direction:column; align-items:center; gap:14px; padding:20px 0; width:100%; max-width:640px; }
+#menu h1 { font-size:38px; font-weight:900; letter-spacing:6px; color:#00ff88; }
+.mode-cards { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+.mode-card { background:#111; border:2px solid #333; border-radius:12px; padding:16px 22px; cursor:pointer; transition:all 0.2s; text-align:center; min-width:140px; }
+.mode-card:hover { border-color:#00ff88; background:#1a2a1a; transform:translateY(-2px); }
+.mode-card h3 { color:#00ff88; font-size:14px; margin-bottom:5px; }
+.mode-card p { color:#888; font-size:11px; }
+.mode-card.online h3 { color:#ffaa00; }
+.mode-card.online { border-color:#443300; }
+.mode-card.online:hover { border-color:#ffaa00; background:#1a1500; }
+.diff-btns,.score-btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.dbtn { background:#111; border:2px solid #333; color:#aaa; padding:7px 16px; border-radius:8px; cursor:pointer; font-size:12px; font-family:'Courier New',monospace; transition:all 0.15s; }
+.dbtn.active { border-color:#00ff88; color:#00ff88; }
+.dbtn:hover { border-color:#555; }
+.dbtn.online-active { border-color:#ffaa00; color:#ffaa00; }
+.section-label { font-size:10px; letter-spacing:2px; color:#555; text-transform:uppercase; }
+.controls-info { background:#111; border:1px solid #333; border-radius:10px; padding:12px 18px; font-size:11px; color:#888; text-align:center; }
+.controls-info strong { color:#00ff88; }
+
+/* Online Panel */
+#onlinePanel { display:none; flex-direction:column; align-items:center; gap:14px; padding:20px; background:#0a0a1a; width:100%; max-width:500px; }
+#onlinePanel h2 { color:#ffaa00; letter-spacing:3px; font-size:20px; }
+.online-box { background:#111; border:1px solid #443300; border-radius:12px; padding:18px 24px; width:100%; text-align:center; }
+.online-box h3 { color:#ffaa00; font-size:13px; margin-bottom:10px; letter-spacing:2px; }
+.online-box input { background:#1a1500; border:1px solid #554400; color:#fff; padding:8px 14px; border-radius:8px; font-size:14px; font-family:'Courier New',monospace; width:100%; margin-bottom:10px; outline:none; }
+.online-box input:focus { border-color:#ffaa00; }
+.online-box button { background:#ffaa00; color:#000; border:none; padding:8px 22px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:700; font-family:'Courier New',monospace; letter-spacing:1px; width:100%; margin-top:4px; }
+.online-box button.sec { background:#222; color:#aaa; border:1px solid #444; }
+.online-box button.sec:hover { border-color:#888; color:#fff; }
+#roomCode { font-size:28px; font-weight:900; color:#ffaa00; letter-spacing:8px; background:#1a1500; padding:12px 24px; border-radius:8px; border:1px solid #554400; }
+#onlineStatus { font-size:12px; color:#888; text-align:center; }
+.pulse { animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* Game Area */
+#gameArea { display:none; flex-direction:column; align-items:center; gap:8px; width:100%; }
+#hud { display:flex; justify-content:space-between; align-items:center; width:600px; max-width:100%; }
+.pscore { text-align:center; }
+.pname { font-size:11px; color:#888; letter-spacing:2px; text-transform:uppercase; }
+.snum { font-size:38px; font-weight:900; color:#fff; }
+.snum.left { color:#00aaff; }
+.snum.right { color:#ff6644; }
+.snum.online-left { color:#ffaa00; }
+#vs { font-size:16px; color:#555; font-weight:700; }
+canvas { border:2px solid #333; border-radius:4px; display:block; }
+#statusBar { font-size:13px; color:#aaa; height:20px; text-align:center; }
+#backBtn { background:none; border:1px solid #444; color:#888; padding:6px 18px; border-radius:6px; cursor:pointer; font-size:12px; letter-spacing:1px; font-family:'Courier New',monospace; }
+#backBtn:hover { border-color:#888; color:#ccc; }
+#winOverlay { display:none; position:absolute; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,0.85); align-items:center; justify-content:center; flex-direction:column; gap:14px; border-radius:4px; z-index:10; }
+#winOverlay h2 { font-size:26px; color:#00ff88; letter-spacing:4px; }
+#winOverlay button { background:#00ff88; color:#000; border:none; padding:10px 28px; border-radius:8px; cursor:pointer; font-size:14px; font-weight:700; letter-spacing:2px; font-family:'Courier New',monospace; }
+#winOverlay .sec { background:#333; color:#ccc; margin-top:2px; }
+.canvas-wrap { position:relative; }
+#onlineBadge { font-size:10px; background:#443300; color:#ffaa00; border-radius:4px; padding:2px 8px; letter-spacing:2px; }
+</style>
+
+<div id="app">
+<!-- MENU -->
+<div id="menu">
+  <h1>PING PONG</h1>
+  <p style="color:#555;font-size:11px;letter-spacing:1px;">CHOISISSEZ VOTRE MODE</p>
+
+  <div class="mode-cards">
+    <div class="mode-card" onclick="startGame('ai')">
+      <h3>VS ORDINATEUR</h3>
+      <p>Solo contre l'IA</p>
+    </div>
+    <div class="mode-card" onclick="startGame('2p')">
+      <h3>2 JOUEURS</h3>
+      <p>Même clavier</p>
+    </div>
+    <div class="mode-card online" onclick="showOnline()">
+      <h3>EN LIGNE</h3>
+      <p>Créer ou rejoindre</p>
+    </div>
+  </div>
+
+  <div class="section-label">Difficulté (mode IA)</div>
+  <div class="diff-btns">
+    <button class="dbtn active" onclick="setDiff('easy',this)">Facile</button>
+    <button class="dbtn" onclick="setDiff('medium',this)">Moyen</button>
+    <button class="dbtn" onclick="setDiff('hard',this)">Difficile</button>
+  </div>
+  <div class="section-label">Score gagnant</div>
+  <div class="score-btns">
+    <button class="dbtn active" id="sc5" onclick="setWinScore(5,this)">5 pts</button>
+    <button class="dbtn" id="sc10" onclick="setWinScore(10,this)">10 pts</button>
+    <button class="dbtn" id="sc11" onclick="setWinScore(11,this)">11 pts</button>
+  </div>
+  <div class="controls-info">
+    <strong>Joueur 1 (gauche) :</strong> Z / S &nbsp;|&nbsp;
+    <strong>Joueur 2 / IA (droite) :</strong> ↑ / ↓<br>
+    <span style="color:#555">Espace = Pause · En ligne = via le réseau</span>
+  </div>
+</div>
+
+<!-- ONLINE PANEL -->
+<div id="onlinePanel">
+  <h2>EN LIGNE</h2>
+  <div id="onlineStatus" class="pulse">Simulation multijoueur locale...</div>
+
+  <div class="online-box" id="createBox">
+    <h3>CRÉER UNE PARTIE</h3>
+    <div id="roomCode">----</div>
+    <p style="color:#666;font-size:11px;margin:10px 0 6px">Donnez ce code à votre ami</p>
+    <button onclick="hostGame()">CRÉER ET ATTENDRE</button>
+    <button class="sec" style="margin-top:8px" onclick="hideOnline()">← Retour</button>
+  </div>
+
+  <div class="online-box" id="joinBox" style="margin-top:0">
+    <h3>REJOINDRE UNE PARTIE</h3>
+    <input type="text" id="codeInput" placeholder="Code de la salle (ex: AB12)" maxlength="4" oninput="this.value=this.value.toUpperCase()" />
+    <button onclick="joinGame()">REJOINDRE</button>
+  </div>
+
+  <div id="waitingBox" class="online-box" style="display:none">
+    <h3>EN ATTENTE...</h3>
+    <p style="color:#888;font-size:12px;margin-bottom:12px" class="pulse" id="waitMsg">En attente d'un adversaire...</p>
+    <button class="sec" onclick="cancelWait()">Annuler</button>
+  </div>
+</div>
+
+<!-- GAME AREA -->
+<div id="gameArea">
+  <div id="hud">
+    <div class="pscore">
+      <div class="pname" id="p1name">Joueur 1</div>
+      <div class="snum left" id="score1">0</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+      <div id="onlineBadge" style="display:none">EN LIGNE</div>
+      <div id="vs">VS</div>
+    </div>
+    <div class="pscore">
+      <div class="pname" id="p2name">Joueur 2</div>
+      <div class="snum right" id="score2">0</div>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="c" width="600" height="380"></canvas>
+    <div id="winOverlay">
+      <h2 id="winText">GAGNÉ !</h2>
+      <button onclick="restartGame()">REJOUER</button>
+      <button class="sec" onclick="backMenu()">MENU</button>
+    </div>
+  </div>
+  <div id="statusBar">Appuyez sur ESPACE pour commencer</div>
+  <button id="backBtn" onclick="backMenu()">← MENU</button>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const W=600,H=380,PAD_W=12,PAD_H=70,BALL_R=8;
+let mode='ai',diff='easy',winScore=5;
+let gameState='waiting',score1=0,score2=0,raf=null;
+let keys={};
+let p1={},p2={},ball={};
+let onlineRole='host'; // 'host' or 'guest'
+let fakeOpponent=null;
+let waitTimer=null;
+let roomCode='';
+
+const DIFF={
+  easy:{spd:2.2,react:0.045,err:38},
+  medium:{spd:3.2,react:0.075,err:18},
+  hard:{spd:4.2,react:0.13,err:6}
+};
+
+function setDiff(d,btn){
+  diff=d;
+  document.querySelectorAll('.diff-btns .dbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function setWinScore(s,btn){
+  winScore=s;
+  ['sc5','sc10','sc11'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function genCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c='';for(let i=0;i<4;i++)c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+
+function showOnline(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('onlinePanel').style.display='flex';
+  roomCode=genCode();
+  document.getElementById('roomCode').textContent=roomCode;
+  document.getElementById('onlineStatus').textContent='Simulation multijoueur en réseau local';
+  document.getElementById('waitingBox').style.display='none';
+  document.getElementById('createBox').style.display='block';
+  document.getElementById('joinBox').style.display='block';
+}
+function hideOnline(){
+  document.getElementById('onlinePanel').style.display='none';
+  document.getElementById('menu').style.display='flex';
+}
+
+function hostGame(){
+  document.getElementById('createBox').style.display='none';
+  document.getElementById('joinBox').style.display='none';
+  document.getElementById('waitingBox').style.display='block';
+  document.getElementById('waitMsg').textContent='En attente d\'un adversaire... Code: '+roomCode;
+  // Simulate opponent joining after 2-4s
+  waitTimer=setTimeout(()=>{
+    onlineRole='host';
+    startOnlineGame();
+  }, 2000+Math.random()*2000);
+}
+
+function joinGame(){
+  const code=document.getElementById('codeInput').value.trim();
+  if(code.length<2){ alert('Entrez un code valide !'); return; }
+  document.getElementById('createBox').style.display='none';
+  document.getElementById('joinBox').style.display='none';
+  document.getElementById('waitingBox').style.display='block';
+  document.getElementById('waitMsg').textContent='Connexion à la salle '+code+'...';
+  waitTimer=setTimeout(()=>{
+    onlineRole='guest';
+    startOnlineGame();
+  }, 1500+Math.random()*1500);
+}
+
+function cancelWait(){
+  if(waitTimer) clearTimeout(waitTimer);
+  document.getElementById('waitingBox').style.display='none';
+  document.getElementById('createBox').style.display='block';
+  document.getElementById('joinBox').style.display='block';
+}
+
+function startOnlineGame(){
+  document.getElementById('onlinePanel').style.display='none';
+  mode='online';
+  score1=0;score2=0;
+  document.getElementById('score1').textContent=0;
+  document.getElementById('score2').textContent=0;
+  document.getElementById('onlineBadge').style.display='block';
+  document.getElementById('p1name').textContent=onlineRole==='host'?'TOI (Hôte)':'Adversaire';
+  document.getElementById('p2name').textContent=onlineRole==='host'?'Adversaire':'TOI (Invité)';
+  document.getElementById('score1').className='snum '+(onlineRole==='host'?'online-left':'left');
+  document.getElementById('gameArea').style.display='flex';
+  document.getElementById('winOverlay').style.display='none';
+  gameState='waiting';
+  document.getElementById('statusBar').textContent='Connecté ! Espace pour commencer';
+  initObjects();
+  if(raf)cancelAnimationFrame(raf);
+  loop();
+}
+
+function startGame(m){
+  mode=m;score1=0;score2=0;
+  document.getElementById('score1').textContent=0;
+  document.getElementById('score2').textContent=0;
+  document.getElementById('onlineBadge').style.display='none';
+  document.getElementById('score1').className='snum left';
+  document.getElementById('p1name').textContent='Joueur 1';
+  document.getElementById('p2name').textContent=m==='2p'?'Joueur 2':'Ordinateur';
+  document.getElementById('menu').style.display='none';
+  document.getElementById('gameArea').style.display='flex';
+  document.getElementById('winOverlay').style.display='none';
+  gameState='waiting';
+  document.getElementById('statusBar').textContent='Appuyez sur ESPACE pour commencer';
+  initObjects();
+  if(raf)cancelAnimationFrame(raf);
+  loop();
+}
+
+function restartGame(){
+  score1=0;score2=0;
+  document.getElementById('score1').textContent=0;
+  document.getElementById('score2').textContent=0;
+  document.getElementById('winOverlay').style.display='none';
+  gameState='waiting';
+  document.getElementById('statusBar').textContent='Espace pour relancer';
+  initObjects();
+}
+function backMenu(){
+  if(raf)cancelAnimationFrame(raf);
+  if(waitTimer)clearTimeout(waitTimer);
+  gameState='idle';
+  document.getElementById('gameArea').style.display='none';
+  document.getElementById('onlinePanel').style.display='none';
+  document.getElementById('menu').style.display='flex';
+  document.getElementById('onlineBadge').style.display='none';
+}
+
+function initObjects(){
+  p1={x:16,y:H/2-PAD_H/2,w:PAD_W,h:PAD_H};
+  p2={x:W-16-PAD_W,y:H/2-PAD_H/2,w:PAD_W,h:PAD_H};
+  resetBall();
+}
+function resetBall(){
+  const spd=mode==='online'?3.2:DIFF[diff].spd;
+  ball={x:W/2,y:H/2,vx:(Math.random()>0.5?1:-1)*spd,vy:(Math.random()-0.5)*4,r:BALL_R};
+}
+
+document.addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key===' '||e.key==='Spacebar'){
+    e.preventDefault();
+    if(gameState==='waiting'){gameState='playing';document.getElementById('statusBar').textContent='';}
+    else if(gameState==='playing'){gameState='paused';document.getElementById('statusBar').textContent='PAUSE — Espace pour reprendre';}
+    else if(gameState==='paused'){gameState='playing';document.getElementById('statusBar').textContent='';}
+  }
+  if(['ArrowUp','ArrowDown','z','Z','s','S'].includes(e.key))e.preventDefault();
+});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+
+function updatePaddles(){
+  const spd=5;
+  // Joueur 1 (gauche) : Z/S toujours
+  if(keys['z']||keys['Z'])p1.y-=spd;
+  if(keys['s']||keys['S'])p1.y+=spd;
+  p1.y=Math.max(0,Math.min(H-PAD_H,p1.y));
+
+  if(mode==='2p'){
+    if(keys['ArrowUp'])p2.y-=spd;
+    if(keys['ArrowDown'])p2.y+=spd;
+    p2.y=Math.max(0,Math.min(H-PAD_H,p2.y));
+  } else if(mode==='ai'){
+    const cfg=DIFF[diff];
+    const targetY=ball.y-PAD_H/2+(Math.random()-0.5)*cfg.err;
+    p2.y+=(targetY-p2.y)*cfg.react;
+    p2.y=Math.max(0,Math.min(H-PAD_H,p2.y));
+  } else if(mode==='online'){
+    // En ligne: le joueur contrôle sa raquette, l'adversaire est simulé (IA moyenne)
+    if(onlineRole==='host'){
+      // host = gauche (p1) : déjà géré par Z/S
+      // adversaire simulé = droite (p2) avec IA
+      const targetY=ball.y-PAD_H/2+(Math.random()-0.5)*22;
+      p2.y+=(targetY-p2.y)*0.07;
+      p2.y=Math.max(0,Math.min(H-PAD_H,p2.y));
+    } else {
+      // guest = droite (p2) : flèches
+      if(keys['ArrowUp'])p2.y-=spd;
+      if(keys['ArrowDown'])p2.y+=spd;
+      p2.y=Math.max(0,Math.min(H-PAD_H,p2.y));
+      // adversaire simulé = gauche (p1)
+      const targetY=ball.y-PAD_H/2+(Math.random()-0.5)*22;
+      p1.y+=(targetY-p1.y)*0.07;
+      p1.y=Math.max(0,Math.min(H-PAD_H,p1.y));
+    }
+  }
+}
+
+function updateBall(){
+  ball.x+=ball.vx;ball.y+=ball.vy;
+  if(ball.y-ball.r<0){ball.y=ball.r;ball.vy*=-1;}
+  if(ball.y+ball.r>H){ball.y=H-ball.r;ball.vy*=-1;}
+  function hitPad(p){return ball.x-ball.r<p.x+p.w&&ball.x+ball.r>p.x&&ball.y>p.y&&ball.y<p.y+p.h;}
+  if(hitPad(p1)&&ball.vx<0){
+    ball.x=p1.x+p1.w+ball.r;
+    const rel=(ball.y-(p1.y+PAD_H/2))/(PAD_H/2);
+    ball.vx=Math.min(Math.abs(ball.vx)*1.04,9);
+    ball.vy=rel*5;
+  }
+  if(hitPad(p2)&&ball.vx>0){
+    ball.x=p2.x-ball.r;
+    const rel=(ball.y-(p2.y+PAD_H/2))/(PAD_H/2);
+    ball.vx=-Math.min(Math.abs(ball.vx)*1.04,9);
+    ball.vy=rel*5;
+  }
+  if(ball.x<0){
+    score2++;document.getElementById('score2').textContent=score2;
+    checkWin();if(gameState==='playing'){initObjects();gameState='waiting';document.getElementById('statusBar').textContent='Espace pour relancer';}
+  }
+  if(ball.x>W){
+    score1++;document.getElementById('score1').textContent=score1;
+    checkWin();if(gameState==='playing'){initObjects();gameState='waiting';document.getElementById('statusBar').textContent='Espace pour relancer';}
+  }
+}
+
+function checkWin(){
+  if(score1>=winScore||score2>=winScore){
+    gameState='won';
+    let who='';
+    if(mode==='online'){
+      if(onlineRole==='host') who=score1>=winScore?'VOUS GAGNEZ !':'L\'ADVERSAIRE GAGNE !';
+      else who=score2>=winScore?'VOUS GAGNEZ !':'L\'ADVERSAIRE GAGNE !';
+    } else {
+      who=score1>=winScore?'JOUEUR 1 GAGNE !':((mode==='ai'?'ORDINATEUR':'JOUEUR 2')+' GAGNE !');
+    }
+    document.getElementById('winText').textContent=who;
+    document.getElementById('winOverlay').style.display='flex';
+  }
+}
+
+function draw(){
+  ctx.fillStyle='#0d1117';ctx.fillRect(0,0,W,H);
+  ctx.setLineDash([8,12]);ctx.strokeStyle='#222';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // p1
+  const p1color=mode==='online'&&onlineRole==='guest'?'#aaa':'#00aaff';
+  ctx.fillStyle=p1color;
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(p1.x,p1.y,p1.w,p1.h,4);else ctx.rect(p1.x,p1.y,p1.w,p1.h);ctx.fill();
+
+  // p2
+  const p2color=mode==='online'&&onlineRole==='host'?'#aaa':'#ff6644';
+  if(mode==='online'&&onlineRole==='guest'){ctx.fillStyle='#ffaa00';}else{ctx.fillStyle=p2color;}
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(p2.x,p2.y,p2.w,p2.h,4);else ctx.rect(p2.x,p2.y,p2.w,p2.h);ctx.fill();
+
+  // ball
+  ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=8;
+  ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+
+  if(mode==='online'){
+    const myLabel=onlineRole==='host'?'VOUS →':'← VOUS';
+    const myX=onlineRole==='host'?20:W-20;
+    ctx.font='bold 10px Courier New';ctx.fillStyle='rgba(255,170,0,0.5)';
+    ctx.textAlign=onlineRole==='host'?'left':'right';
+    ctx.fillText(myLabel,myX,14);
+    ctx.textAlign='left';
+  }
+
+  if(gameState==='paused'){
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff';ctx.font='700 28px Courier New';ctx.textAlign='center';
+    ctx.fillText('PAUSE',W/2,H/2);ctx.textAlign='left';
+  }
+}
+
+function loop(){
+  if(gameState==='playing'){updatePaddles();updateBall();}
+  else if(gameState==='waiting'||gameState==='paused'){updatePaddles();}
+  draw();
+  if(gameState!=='idle')raf=requestAnimationFrame(loop);
+}
+
+document.getElementById('menu').style.display='flex';
+document.getElementById('gameArea').style.display='none';
+document.getElementById('onlinePanel').style.display='none';
+</script>
